@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>未来を選ぶ模擬選挙</title>
+  <style>
+    :root {
+      --bg: #f5f8ff;
+      --panel: #ffffff;
+      --ink: #162033;
+      --muted: #566376;
+      --line: #d9e2ef;
+      --blue: #2266d3;
+      --purple: #6952c7;
+      --warn: #fff7d7;
+      --shadow: 0 10px 28px rgba(25, 40, 75, 0.14);
+      font-family: "Yu Gothic", "Meiryo", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(135deg, rgba(34, 102, 211, 0.12), transparent 36%),
+        linear-gradient(315deg, rgba(105, 82, 199, 0.12), transparent 32%),
+        var(--bg);
+      line-height: 1.55;
+      overflow: hidden;
+    }
+
+    button, input, textarea { font: inherit; }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      min-height: 44px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    summary:focus-visible,
+    video:focus-visible {
+      outline: 3px solid #111827;
+      outline-offset: 3px;
+    }
+
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .app {
+      height: 100svh;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+
+    .topbar,
+    .progress,
+    .screen,
+    .notice {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.2rem, 2.8vw, 2rem);
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      margin-bottom: 8px;
+      font-size: clamp(1.25rem, 2.5vw, 1.8rem);
+      line-height: 1.35;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin-bottom: 6px;
+      font-size: 1.05rem;
+      line-height: 1.35;
+      letter-spacing: 0;
+    }
+
+    .eyebrow {
+      margin: 0 0 2px;
+      color: var(--purple);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .icon-button {
+      width: 44px;
+      min-width: 44px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      font-size: 1.2rem;
+    }
+
+    .progress {
+      padding: 8px 10px;
+    }
+
+    .step-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .step-row li {
+      min-width: 0;
+    }
+
+    .step-row button {
+      width: 100%;
+      min-height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: #f0f4fb;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-align: center;
+      border: 1px solid transparent;
+      padding: 4px;
+      line-height: 1.25;
+    }
+
+    .step-row .current button {
+      background: #eaf2ff;
+      border-color: var(--blue);
+      color: #123d82;
+      font-weight: 800;
+    }
+
+    .step-row button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .screen {
+      min-height: 0;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      box-shadow: var(--shadow);
+    }
+
+    .screen-head {
+      padding: 14px 16px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .screen-body {
+      min-height: 0;
+      overflow: auto;
+      padding: 12px 16px;
+      overscroll-behavior: contain;
+    }
+
+    .screen-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 10px 16px;
+      border-top: 1px solid var(--line);
+      background: #fbfdff;
+    }
+
+    .action-status {
+      flex: 999 1 260px;
+      margin: 0;
+      color: #26364f;
+      font-weight: 800;
+    }
+
+    .primary { color: #fff; background: var(--blue); }
+    .primary:hover { background: #174fbd; }
+    .secondary { color: #17345f; background: #eaf1fb; border: 1px solid #c8d8ef; }
+    .plain { color: #24344c; background: #fff; border: 1px solid var(--line); }
+
+    .lead {
+      margin-bottom: 0;
+      color: #314052;
+      font-size: 1rem;
+    }
+
+    .hero {
+      height: 100%;
+      display: grid;
+      place-content: center;
+      gap: 18px;
+      max-width: 760px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .card,
+    .candidate,
+    .result,
+    .message {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .candidate {
+      display: grid;
+      gap: 8px;
+      padding: 10px;
+      border-top: 7px solid var(--color);
+      cursor: pointer;
+      transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    .candidate:active {
+      transform: scale(0.99);
+    }
+
+    .candidate.selected {
+      background: color-mix(in srgb, var(--color) 10%, #fff);
+      border-color: var(--color);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--color) 30%, transparent);
+    }
+
+    .candidate-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .select-badge {
+      min-width: 5.6em;
+      padding: 4px 7px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--color) 55%, #fff);
+      color: #17345f;
+      background: #fff;
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .candidate.selected .select-badge {
+      color: #fff;
+      background: var(--color);
+      border-color: var(--color);
+    }
+
+    .tagline {
+      margin: 0;
+      color: #2b3a50;
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .pledges {
+      margin: 0;
+      padding-left: 1.15em;
+      font-size: 0.9rem;
+    }
+
+    details {
+      border-radius: 8px;
+      background: #f6f8fc;
+      border: 1px solid #e2e8f3;
+      padding: 7px 9px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      margin-top: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #e8eef8;
+    }
+
+    .caption {
+      margin: 6px 0 0;
+      padding: 7px;
+      border-radius: 8px;
+      background: #fff;
+      color: #29394f;
+      font-size: 0.86rem;
+    }
+
+    .mini-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+
+    .volume {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.85rem;
+    }
+
+    .result-list,
+    .info-grid,
+    .future-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .result,
+    .card {
+      padding: 12px;
+    }
+
+    .result-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+    }
+
+    .bar {
+      height: 24px;
+      margin-top: 7px;
+      border-radius: 8px;
+      background: #edf2f8;
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      width: var(--w);
+      height: 100%;
+      background: var(--color);
+      transition: width 350ms ease;
+    }
+
+    .message {
+      margin-top: 10px;
+      padding: 12px;
+      background: var(--warn);
+      border-color: #ead78c;
+    }
+
+    .operation-guide {
+      margin: 0 0 10px;
+      padding: 10px 12px;
+      border: 1px solid #cfe1ff;
+      border-radius: 8px;
+      background: #eef6ff;
+      color: #17345f;
+      font-weight: 800;
+    }
+
+    .score-board {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 10px 0;
+    }
+
+    .score {
+      display: block;
+      font-size: clamp(2rem, 7vw, 3.2rem);
+      font-weight: 900;
+      color: var(--blue);
+      line-height: 1;
+    }
+
+    .score.changed { animation: pop 450ms ease; }
+
+    @keyframes pop {
+      50% { transform: scale(1.08); }
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 170px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      resize: vertical;
+    }
+
+    .hint-list {
+      columns: 2;
+      margin-bottom: 0;
+      padding-left: 1.2em;
+    }
+
+    .notice {
+      padding: 7px 10px;
+      color: #46566b;
+      font-size: 0.78rem;
+    }
+
+    dialog {
+      width: min(920px, calc(100% - 24px));
+      border: 0;
+      border-radius: 8px;
+      padding: 0;
+      box-shadow: var(--shadow);
+    }
+
+    dialog::backdrop { background: rgba(18, 28, 44, 0.48); }
+
+    .modal-body { padding: 18px; }
+
+    .modal-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .pin-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .pin-row input,
+    .settings input,
+    .settings textarea {
+      width: 100%;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .settings {
+      display: grid;
+      gap: 12px;
+      max-height: 65svh;
+      overflow: auto;
+      padding-right: 6px;
+    }
+
+    .settings-section {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    label {
+      display: grid;
+      gap: 4px;
+      font-weight: 800;
+    }
+
+    label span {
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 900px) {
+      .app { padding: 8px; gap: 7px; }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .step-row li { font-size: 0.72rem; }
+      .screen-head { padding: 12px 12px 7px; }
+      .screen-body { padding: 10px 12px; }
+      .screen-actions { padding: 9px 12px; justify-content: stretch; }
+      .screen-actions button { flex: 1 1 150px; }
+      .action-status { flex-basis: 100%; }
+    }
+
+    @media (max-width: 560px) {
+      body { line-height: 1.45; }
+      .topbar { padding: 8px 9px; }
+      .eyebrow { display: none; }
+      .progress { padding: 6px; }
+      .step-row { grid-template-columns: repeat(6, 1fr); }
+      .step-row li {
+        min-height: 28px;
+        font-size: 0.62rem;
+      }
+      .step-name { display: none; }
+      .grid,
+      .result-list,
+      .info-grid,
+      .future-grid,
+      .field-grid {
+        grid-template-columns: 1fr;
+      }
+      .candidate { gap: 7px; padding: 9px; }
+      .candidate h3 { margin-bottom: 0; }
+      .pledges { font-size: 0.86rem; }
+      .screen-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .screen-actions button { width: 100%; }
+      .action-status { grid-column: 1 / -1; }
+      .hero { text-align: left; place-content: start; padding-top: 8px; }
+      .hint-list { columns: 1; }
+      .notice { font-size: 0.72rem; }
+    }
+
+    @media (max-width: 380px) {
+      h1 { font-size: 1.04rem; }
+      h2 { font-size: 1.08rem; }
+      button { padding: 9px 10px; }
+      .screen-actions { grid-template-columns: 1fr; }
+      .action-status { grid-column: auto; }
+    }
+
+    @media print {
+      body { overflow: visible; background: #fff; }
+      .app { height: auto; display: block; }
+      .topbar, .progress, .screen-actions, .notice, dialog, video, .mini-actions { display: none !important; }
+      .screen { border: 0; box-shadow: none; display: block; }
+      .screen-body { overflow: visible; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">中学校社会科・公民</p>
+        <h1>未来を選ぶ模擬選挙</h1>
+      </div>
+      <button id="settingsButton" class="icon-button" type="button" aria-label="教員用設定を開く" title="教員用設定">⚙</button>
+    </header>
+
+    <nav id="progress" class="progress" aria-label="学習の進行状況"></nav>
+
+    <main id="screen" class="screen" tabindex="-1" aria-live="polite"></main>
+
+    <footer class="notice">
+      候補者と政策は江戸時代の政治家の特徴をもとにした架空の模擬選挙です。現代の政治家・政党とは関係ありません。
+    </footer>
+  </div>
+
+  <dialog id="voteDialog">
+    <form method="dialog" class="modal-body">
+      <h2>投票内容の確認</h2>
+      <p id="voteDialogText"></p>
+      <div class="screen-actions">
+        <button value="cancel" class="secondary" type="submit">戻る</button>
+        <button id="confirmVoteButton" value="confirm" class="primary" type="submit">この内容で進む</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settingsDialog">
+    <form method="dialog" class="modal-body">
+      <div class="modal-title">
+        <div>
+          <p class="eyebrow">教員用</p>
+          <h2>設定</h2>
+        </div>
+        <button class="icon-button" value="close" type="submit" aria-label="設定を閉じる">×</button>
+      </div>
+
+      <div id="pinArea">
+        <label for="pinInput">4桁の暗証番号</label>
+        <div class="pin-row">
+          <input id="pinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+          <button id="unlockButton" class="primary" type="button">開く</button>
+        </div>
+        <p class="note">初期暗証番号は3904です。これは本格的なセキュリティではなく、誤操作防止用です。</p>
+      </div>
+
+      <div id="settingsFields" class="settings" hidden></div>
+      <div id="settingsActions" class="screen-actions" hidden>
+        <button id="saveSettingsButton" class="primary" type="button">設定を保存する</button>
+        <button id="resetSettingsButton" class="secondary" type="button">初期設定に戻す</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    "use strict";
+
+    const STORAGE_KEY = "miraiElectionStateSingle";
+    const SETTINGS_KEY = "miraiElectionSettingsSingle";
+
+    const defaultConfig = {
+      teacherPin: "3904", // 本格的なセキュリティではなく、授業中の誤操作を防ぐための簡易暗証番号です。
+      introText: "4人の候補者の主張を比べ、自分が望む社会を考えて投票しよう。投票後は、自分の一票にはどのような意味があるのかを考えます。",
+      questions: {
+        step3: "あなたが投票した候補者が当選しなかった場合、その一票には意味がないのでしょうか。",
+        step4: "徳川吉宗250票、田沼意次250票。最後の一人であるあなたは、どちらに投票しますか。",
+        step5: "自分一人では結果が変わらないと思う人が10万人いたら、結果はどうなるでしょうか。",
+        step6: "自分の一票だけでは、選挙の結果は変わらないかもしれない。それでも投票する意味はあるのだろうか。"
+      },
+      reflectionStarter: "私は、投票には　　　　　　　　　という意味があると考えます。なぜなら、　　　　　　　　　からです。",
+      candidates: [
+        {
+          id: "yoshimune",
+          name: "徳川吉宗",
+          tagline: "政治の無駄を減らし、国を立て直す",
+          color: "#2266d3",
+          pledges: ["政治の無駄を減らす", "国民の意見を聞く", "災害への備えを進める", "安定した政治を目指す"],
+          videoPath: "videos/yoshimune.mp4",
+          caption: "徳川吉宗です。政治の無駄を減らし、国民の声を聞いて、国を立て直します。",
+          initialVotes: 260
+        },
+        {
+          id: "tanuma",
+          name: "田沼意次",
+          tagline: "商業と貿易を伸ばし、国を豊かにする",
+          color: "#d56b1f",
+          pledges: ["商業を発展させる", "貿易を広げる", "新しい産業や仕事を増やす", "経済の成長を重視する"],
+          videoPath: "videos/tanuma.mp4",
+          caption: "田沼意次です。商業と貿易を伸ばし、新しい仕事を増やして、国を豊かにします。",
+          initialVotes: 255
+        },
+        {
+          id: "sadanobu",
+          name: "松平定信",
+          tagline: "教育と備えを大切にし、暮らしを守る",
+          color: "#248a52",
+          pledges: ["無駄遣いを減らす", "教育を充実させる", "災害や飢饉への備えを進める", "規律ある社会を目指す"],
+          videoPath: "videos/sadanobu.mp4",
+          caption: "松平定信です。無駄遣いを減らし、教育と備えを大切にして、暮らしを守ります。",
+          initialVotes: 250
+        },
+        {
+          id: "tadakuni",
+          name: "水野忠邦",
+          tagline: "強い改革で、物価高を抑える",
+          color: "#6952c7",
+          pledges: ["物価高を抑える", "強い改革を進める", "ルールや規律を重視する", "公平な社会を目指す"],
+          videoPath: "videos/tadakuni.mp4",
+          caption: "水野忠邦です。物価高を抑え、強い改革を進めて、公平な社会をつくります。",
+          initialVotes: 234
+        }
+      ]
+    };
+
+    const stepNames = ["候補者", "結果", "票の意味", "一票差", "投票率", "振り返り"];
+    const progress = document.querySelector("#progress");
+    const screen = document.querySelector("#screen");
+    const voteDialog = document.querySelector("#voteDialog");
+    const voteDialogText = document.querySelector("#voteDialogText");
+    const settingsDialog = document.querySelector("#settingsDialog");
+    const settingsButton = document.querySelector("#settingsButton");
+    const pinArea = document.querySelector("#pinArea");
+    const pinInput = document.querySelector("#pinInput");
+    const unlockButton = document.querySelector("#unlockButton");
+    const settingsFields = document.querySelector("#settingsFields");
+    const settingsActions = document.querySelector("#settingsActions");
+    const saveSettingsButton = document.querySelector("#saveSettingsButton");
+    const resetSettingsButton = document.querySelector("#resetSettingsButton");
+
+    let config = loadSettings();
+    let state = loadState();
+
+    function clone(value) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    function readJson(key) {
+      try {
+        const value = localStorage.getItem(key);
+        return value ? JSON.parse(value) : null;
+      } catch (error) {
+        console.warn("保存データを読み込めませんでした。", error);
+        return null;
+      }
+    }
+
+    function loadSettings() {
+      const saved = readJson(SETTINGS_KEY);
+      if (!saved) return clone(defaultConfig);
+      const merged = clone(defaultConfig);
+      Object.assign(merged, saved);
+      merged.questions = Object.assign({}, defaultConfig.questions, saved.questions || {});
+      merged.candidates = defaultConfig.candidates.map((candidate, index) => {
+        const custom = saved.candidates?.[index] || {};
+        return Object.assign({}, candidate, custom, {
+          pledges: custom.pledges || candidate.pledges
+        });
+      });
+      return merged;
+    }
+
+    function loadState() {
+      return Object.assign({
+        step: 0,
+        selectedCandidateId: null,
+        votedCandidateId: null,
+        abstained: false,
+        oneVoteChoice: null,
+        revealedCards: [],
+        reflection: ""
+      }, readJson(STORAGE_KEY) || {});
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function saveSettings() {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(config));
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+
+    function setStep(step) {
+      state.step = Math.max(0, Math.min(6, step));
+      saveState();
+      render();
+    }
+
+    function layout(head, body, actions = "") {
+      screen.innerHTML = `
+        <section class="screen-head">${head}</section>
+        <section class="screen-body">${body}</section>
+        <section class="screen-actions">${actions}</section>
+      `;
+      screen.focus({ preventScroll: true });
+    }
+
+    function renderProgress() {
+      if (state.step === 0) {
+        progress.hidden = true;
+        progress.innerHTML = "";
+        return;
+      }
+      progress.hidden = false;
+      progress.innerHTML = `
+        <ol class="step-row">
+          ${stepNames.map((name, index) => {
+            const number = index + 1;
+            const canMove = number <= Math.max(1, state.step);
+            return `<li class="${number === state.step ? "current" : ""}">
+              <button type="button" data-action="go-step" data-step="${number}" ${canMove ? "" : "disabled"} aria-label="STEP${number} ${escapeHtml(name)}へ移動">
+                STEP${number}<span class="step-name">${escapeHtml(name)}</span>
+              </button>
+            </li>`;
+          }).join("")}
+        </ol>
+      `;
+    }
+
+    function render() {
+      renderProgress();
+      if (state.step === 0) renderHome();
+      if (state.step === 1) renderStep1();
+      if (state.step === 2) renderStep2();
+      if (state.step === 3) renderStep3();
+      if (state.step === 4) renderStep4();
+      if (state.step === 5) renderStep5();
+      if (state.step === 6) renderStep6();
+    }
+
+    function renderHome() {
+      progress.hidden = true;
+      layout(
+        `<h2>未来を選ぶ模擬選挙</h2>`,
+        `<div class="hero"><p class="lead">${escapeHtml(config.introText)}</p></div>`,
+        `<button class="primary" data-action="start">学習を始める</button>
+         <button class="secondary" data-action="resume">続きから再開</button>
+         <button class="plain" data-action="clear-record">学習記録を削除</button>`
+      );
+    }
+
+    function renderStep1() {
+      const selected = config.candidates.find(candidate => candidate.id === state.selectedCandidateId);
+      layout(
+        `<h2>STEP1 候補者の主張を聞こう</h2><p class="lead">候補者を比べ、選ぶ候補者をタップします。動画や公約は必要に応じて開いて確認できます。</p>`,
+        `<p class="operation-guide">カード全体をタップすると候補者を選べます。選んだ候補者は色つきで表示されます。</p>
+        <div class="grid">${config.candidates.map(candidateCard).join("")}</div>`,
+        `<p class="action-status">${selected ? `選択中：${escapeHtml(selected.name)}` : "まだ候補者を選んでいません"}</p>
+         <button class="secondary" data-action="back" disabled>戻る</button>
+         <button class="primary" data-action="open-vote" ${state.selectedCandidateId ? "" : "disabled"}>投票する</button>
+         <button class="secondary" data-action="abstain">今回は投票しない</button>`
+      );
+      attachVideoEvents();
+    }
+
+    function candidateCard(candidate) {
+      const selected = state.selectedCandidateId === candidate.id ? "selected" : "";
+      return `
+        <article class="candidate ${selected}" style="--color:${candidate.color}" data-action="select-candidate" data-id="${candidate.id}" role="button" tabindex="0" aria-pressed="${selected ? "true" : "false"}" aria-label="${escapeHtml(candidate.name)}を選ぶ">
+          <div class="candidate-head">
+            <h3>${escapeHtml(candidate.name)}</h3>
+            <span class="select-badge">${selected ? "選択中" : "タップで選択"}</span>
+          </div>
+          <p class="tagline">${escapeHtml(candidate.tagline)}</p>
+          <ul class="pledges">${candidate.pledges.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+          <details>
+            <summary>紹介動画・字幕</summary>
+            <video preload="metadata" controls data-video="${candidate.id}" aria-label="${escapeHtml(candidate.name)}の紹介動画">
+              <source src="${escapeHtml(candidate.videoPath)}" type="video/mp4">
+              紹介動画を準備中です
+            </video>
+            <p class="caption">字幕：${escapeHtml(candidate.caption)}</p>
+            <div class="mini-actions">
+              <button class="secondary" data-action="play-video" data-id="${candidate.id}" aria-label="${escapeHtml(candidate.name)}の動画を再生または一時停止">再生・一時停止</button>
+              <label class="volume">音量<input type="range" min="0" max="1" step="0.05" value="0.8" data-action="volume" data-id="${candidate.id}"></label>
+            </div>
+          </details>
+          <button class="plain" data-action="select-candidate" data-id="${candidate.id}">この候補者を選ぶ</button>
+        </article>
+      `;
+    }
+
+    function attachVideoEvents() {
+      document.querySelectorAll("video").forEach(video => {
+        video.volume = 0.8;
+        video.addEventListener("play", () => {
+          document.querySelectorAll("video").forEach(other => {
+            if (other !== video) other.pause();
+          });
+        });
+        video.addEventListener("error", () => {
+          const box = video.closest("details");
+          if (box && !box.querySelector(".video-fallback")) {
+            const message = document.createElement("p");
+            message.className = "caption video-fallback";
+            message.textContent = "紹介動画を準備中です";
+            video.insertAdjacentElement("afterend", message);
+          }
+        });
+      });
+    }
+
+    function getResults() {
+      return config.candidates.map(candidate => ({
+        ...candidate,
+        votes: Number(candidate.initialVotes) + (state.votedCandidateId === candidate.id ? 1 : 0)
+      })).sort((a, b) => b.votes - a.votes);
+    }
+
+    function renderStep2() {
+      const results = getResults();
+      const total = results.reduce((sum, item) => sum + item.votes, 0);
+      const voted = config.candidates.find(candidate => candidate.id === state.votedCandidateId);
+      const message = state.abstained
+        ? "あなたの考えは投票結果には表れませんでした。投票しない場合、どの政策を支持していたのかは結果から読み取れません。"
+        : `あなたの一票は、${voted?.name || "選んだ候補者"}への支持として結果に記録されました。当選しなくても、その政策を望む人がいることを示します。`;
+      layout(
+        `<h2>STEP2 模擬投票の結果</h2><p class="lead">架空の999人の結果に、あなたの選択を反映しました。</p>`,
+        `<div class="result-list">${results.map(item => {
+          const rate = total ? (item.votes / total * 100).toFixed(1) : "0.0";
+          return `<article class="result" style="--color:${item.color};--w:${rate}%">
+            <div class="result-top"><span>${escapeHtml(item.name)}</span><span>${item.votes}票（${rate}%）</span></div>
+            <div class="bar"><span></span></div>
+          </article>`;
+        }).join("")}</div><div class="message">${escapeHtml(message)}</div>`,
+        navActions(`<button class="primary" data-action="next">次へ</button>`)
+      );
+    }
+
+    function renderStep3() {
+      const cards = [
+        ["得票数は社会の声", "当選しなかった候補者の得票も、その政策を支持する人が何人いたかを表している。"],
+        ["次の政治に影響する", "政治家は、どの政策に票が集まったかを見て、今後の政策や次の選挙を考える。"],
+        ["投票しなければ伝わらない", "投票しなければ、どの政策を望んでいたのかは、結果から読み取れない。"],
+        ["集まれば大きな力になる", "一人の一票は小さく見えても、同じ考えを持つ人の票が集まれば社会を動かす力になる。"]
+      ];
+      layout(
+        `<h2>STEP3 当選しなかった候補者への票は無駄なのか</h2><p class="lead"><strong>${escapeHtml(config.questions.step3)}</strong></p>`,
+        `<div class="info-grid">${cards.map((card, index) => `
+          <button class="card" data-action="reveal-card" data-index="${index}">
+            <h3>${index + 1} ${escapeHtml(card[0])}</h3>
+            <p>${escapeHtml(state.revealedCards.includes(index) ? card[1] : "タップして確認")}</p>
+          </button>`).join("")}</div>`,
+        navActions(`<button class="primary" data-action="next">1票差を体験</button>`)
+      );
+    }
+
+    function renderStep4() {
+      const yoshimune = state.oneVoteChoice === "yoshimune" ? 251 : 250;
+      const tanuma = state.oneVoteChoice === "tanuma" ? 251 : 250;
+      layout(
+        `<h2>STEP4 一票差の選挙</h2><p class="lead"><strong>${escapeHtml(config.questions.step4)}</strong></p>`,
+        `<div class="score-board">
+          <article class="card"><h3>徳川吉宗</h3><span class="score ${state.oneVoteChoice === "yoshimune" ? "changed" : ""}">${yoshimune}</span>票</article>
+          <article class="card"><h3>田沼意次</h3><span class="score ${state.oneVoteChoice === "tanuma" ? "changed" : ""}">${tanuma}</span>票</article>
+        </div>
+        <div class="message">
+          ${state.oneVoteChoice
+            ? "<p><strong>この場面では、あなたの一票が結果を変えました。</strong></p><p>しかし、いつも一票差になるとは限りません。それでも投票には意味があるのでしょうか。</p>"
+            : "<p>どちらかを選ぶと、251対250の結果になります。</p>"}
+        </div>`,
+        navActions(`<button class="primary" data-action="one-vote" data-id="yoshimune">吉宗に投票</button>
+                    <button class="primary" data-action="one-vote" data-id="tanuma">田沼に投票</button>
+                    <button class="secondary" data-action="next" ${state.oneVoteChoice ? "" : "disabled"}>次へ</button>`)
+      );
+    }
+
+    function renderStep5() {
+      layout(
+        `<h2>STEP5 投票率と未来を考える</h2><p class="lead"><strong>${escapeHtml(config.questions.step5)}</strong></p>`,
+        `<div class="future-grid">
+          <section class="card">
+            <h3>若者の投票率が低い社会</h3>
+            <ul>
+              <li>投票率が高い世代がより強く意識される可能性がある</li>
+              <li>教育、子育て、働き方などの政策が後回しになる可能性がある</li>
+              <li>若者の困りごとや意見が政治に届きにくくなる</li>
+              <li>「どうせ変わらない」という気持ちが広がる可能性がある</li>
+            </ul>
+          </section>
+          <section class="card">
+            <h3>幅広い世代が投票する社会</h3>
+            <ul>
+              <li>若者の意見も無視できなくなる</li>
+              <li>教育、福祉、経済、環境など幅広い課題が議論される</li>
+              <li>政治家が幅広い世代に政策を説明する必要が生まれる</li>
+              <li>社会の方向を自分たちで選ぶ意識が高まる</li>
+            </ul>
+          </section>
+        </div>
+        <section class="card" style="margin-top:10px">
+          <h3>選挙権は、初めから全員に与えられていたのだろうか</h3>
+          <ul>
+            <li>かつては税金を多く納めた一部の男性だけが投票できた</li>
+            <li>多くの人々が普通選挙を求めて運動した</li>
+            <li>女性が投票できるようになったのも、長い歴史の中では比較的新しい</li>
+            <li>現在の一票は、過去の人々が求め続けてきた権利でもある</li>
+          </ul>
+        </section>`,
+        navActions(`<button class="primary" data-action="next">次へ</button>`)
+      );
+    }
+
+    function renderStep6() {
+      layout(
+        `<h2>STEP6 振り返り</h2><p class="lead"><strong>${escapeHtml(config.questions.step6)}</strong></p>`,
+        `<p class="note">書き出し例：${escapeHtml(config.reflectionStarter)}</p>
+        <textarea id="reflectionText" aria-label="振り返りを書く欄">${escapeHtml(state.reflection)}</textarea>
+        <ul class="hint-list">
+          <li>自分の意思を伝えるという視点</li>
+          <li>当選しなかった候補への票の意味</li>
+          <li>投票率と政治の優先度</li>
+          <li>多くの人の一票が集まること</li>
+          <li>選挙権の歴史</li>
+          <li>投票しない自由について</li>
+        </ul>
+        <p id="reflectionStatus" class="note" aria-live="polite"></p>`,
+        navActions(`<button class="primary" data-action="save-reflection">保存</button>
+                    <button class="secondary" data-action="copy-reflection">コピー</button>
+                    <button class="secondary" data-action="print">印刷</button>
+                    <button class="plain" data-action="restart">最初から</button>`)
+      );
+      document.querySelector("#reflectionText").addEventListener("input", event => {
+        state.reflection = event.target.value;
+        saveState();
+      });
+    }
+
+    function navActions(extra) {
+      return `<button class="secondary" data-action="back" ${state.step <= 1 ? "disabled" : ""}>戻る</button>${extra}`;
+    }
+
+    function openVoteDialog(isAbstain) {
+      const selected = config.candidates.find(candidate => candidate.id === state.selectedCandidateId);
+      voteDialogText.textContent = isAbstain
+        ? "今回は投票しない選択で進みます。投票結果には、支持していた政策は表示されません。"
+        : `${selected.name}に投票する選択で進みます。よろしいですか。`;
+      voteDialog.dataset.abstain = String(isAbstain);
+      voteDialog.showModal();
+    }
+
+    function toggleVideo(id) {
+      const video = document.querySelector(`video[data-video="${id}"]`);
+      if (!video) return;
+      if (video.paused) {
+        document.querySelectorAll("video").forEach(other => {
+          if (other !== video) other.pause();
+        });
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    }
+
+    function restart() {
+      state = Object.assign(loadState(), {
+        step: 1,
+        selectedCandidateId: null,
+        votedCandidateId: null,
+        abstained: false,
+        oneVoteChoice: null,
+        revealedCards: []
+      });
+      saveState();
+      render();
+    }
+
+    function clearRecord() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = loadState();
+      render();
+    }
+
+    function isNestedInteractiveClick(event) {
+      const interactive = event.target.closest("button, input, textarea, video, summary, details");
+      const actionRoot = event.target.closest("[data-action]");
+      return interactive && interactive !== actionRoot && actionRoot?.classList.contains("candidate");
+    }
+
+    function runAction(target) {
+      const action = target.dataset.action;
+      if (!action) return;
+
+      if (action === "start") setStep(1);
+      if (action === "resume") setStep(state.step || 1);
+      if (action === "back") setStep(state.step - 1);
+      if (action === "next") setStep(state.step + 1);
+      if (action === "go-step") setStep(Number(target.dataset.step));
+      if (action === "restart") restart();
+      if (action === "clear-record") clearRecord();
+      if (action === "select-candidate") {
+        state.selectedCandidateId = target.dataset.id;
+        saveState();
+        renderStep1();
+      }
+      if (action === "open-vote") openVoteDialog(false);
+      if (action === "abstain") openVoteDialog(true);
+      if (action === "play-video") toggleVideo(target.dataset.id);
+      if (action === "reveal-card") {
+        const index = Number(target.dataset.index);
+        if (!state.revealedCards.includes(index)) state.revealedCards.push(index);
+        saveState();
+        renderStep3();
+      }
+      if (action === "one-vote") {
+        state.oneVoteChoice = target.dataset.id;
+        saveState();
+        renderStep4();
+      }
+      if (action === "save-reflection") {
+        state.reflection = document.querySelector("#reflectionText").value;
+        saveState();
+        document.querySelector("#reflectionStatus").textContent = "保存しました。次回もこの文章を表示できます。";
+      }
+      if (action === "copy-reflection") copyReflection();
+      if (action === "print") window.print();
+    }
+
+    screen.addEventListener("click", event => {
+      if (isNestedInteractiveClick(event)) return;
+      const target = event.target.closest("[data-action]");
+      if (!target || !screen.contains(target)) return;
+      if (target.matches("button:disabled")) return;
+      runAction(target);
+    });
+
+    screen.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const target = event.target.closest(".candidate[data-action]");
+      if (!target) return;
+      event.preventDefault();
+      runAction(target);
+    });
+
+    progress.addEventListener("click", event => {
+      const target = event.target.closest("[data-action]");
+      if (!target || !progress.contains(target) || target.matches("button:disabled")) return;
+      runAction(target);
+    });
+
+    screen.addEventListener("input", event => {
+      if (event.target.dataset.action === "volume") {
+        const video = document.querySelector(`video[data-video="${event.target.dataset.id}"]`);
+        if (video) video.volume = Number(event.target.value);
+      }
+    });
+
+    voteDialog.addEventListener("close", () => {
+      if (voteDialog.returnValue !== "confirm") return;
+      const abstain = voteDialog.dataset.abstain === "true";
+      state.abstained = abstain;
+      state.votedCandidateId = abstain ? null : state.selectedCandidateId;
+      setStep(2);
+    });
+
+    async function copyReflection() {
+      const status = document.querySelector("#reflectionStatus");
+      const text = document.querySelector("#reflectionText").value;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          status.textContent = "コピーしました。";
+        } else {
+          status.textContent = "このブラウザでは自動コピーが使えません。文章を選択してコピーしてください。";
+        }
+      } catch (error) {
+        console.warn("コピーに失敗しました。", error);
+        status.textContent = "自動コピーが使えません。文章を選択してコピーしてください。";
+      }
+    }
+
+    settingsButton.addEventListener("click", () => {
+      pinInput.value = "";
+      pinArea.hidden = false;
+      settingsFields.hidden = true;
+      settingsActions.hidden = true;
+      settingsDialog.showModal();
+      pinInput.focus();
+    });
+
+    unlockButton.addEventListener("click", () => {
+      if (pinInput.value !== config.teacherPin) {
+        pinInput.setCustomValidity("暗証番号が違います。");
+        pinInput.reportValidity();
+        return;
+      }
+      pinInput.setCustomValidity("");
+      pinArea.hidden = true;
+      settingsFields.hidden = false;
+      settingsActions.hidden = false;
+      renderSettings();
+    });
+
+    function renderSettings() {
+      settingsFields.innerHTML = `
+        <section class="settings-section">
+          <h3>共通設定</h3>
+          <div class="field-grid">
+            <label><span>暗証番号</span><input data-setting="teacherPin" value="${escapeHtml(config.teacherPin)}"></label>
+            <label><span>トップ説明</span><textarea data-setting="introText">${escapeHtml(config.introText)}</textarea></label>
+            <label><span>STEP3の問い</span><textarea data-setting="questions.step3">${escapeHtml(config.questions.step3)}</textarea></label>
+            <label><span>STEP4の問い</span><textarea data-setting="questions.step4">${escapeHtml(config.questions.step4)}</textarea></label>
+            <label><span>STEP5の問い</span><textarea data-setting="questions.step5">${escapeHtml(config.questions.step5)}</textarea></label>
+            <label><span>STEP6の問い</span><textarea data-setting="questions.step6">${escapeHtml(config.questions.step6)}</textarea></label>
+            <label><span>振り返りの書き出し例</span><textarea data-setting="reflectionStarter">${escapeHtml(config.reflectionStarter)}</textarea></label>
+          </div>
+        </section>
+        ${config.candidates.map((candidate, index) => `
+          <section class="settings-section">
+            <h3>${escapeHtml(candidate.name)}</h3>
+            <div class="field-grid">
+              <label><span>候補者名</span><input data-candidate="${index}" data-field="name" value="${escapeHtml(candidate.name)}"></label>
+              <label><span>キャッチコピー</span><input data-candidate="${index}" data-field="tagline" value="${escapeHtml(candidate.tagline)}"></label>
+              <label><span>動画パス</span><input data-candidate="${index}" data-field="videoPath" value="${escapeHtml(candidate.videoPath)}"></label>
+              <label><span>初期得票数</span><input type="number" min="0" data-candidate="${index}" data-field="initialVotes" value="${candidate.initialVotes}"></label>
+              <label><span>テーマカラー</span><input type="color" data-candidate="${index}" data-field="color" value="${escapeHtml(candidate.color)}"></label>
+              <label><span>字幕</span><textarea data-candidate="${index}" data-field="caption">${escapeHtml(candidate.caption)}</textarea></label>
+              <label><span>公約（1行に1つ）</span><textarea data-candidate="${index}" data-field="pledges">${escapeHtml(candidate.pledges.join("\n"))}</textarea></label>
+            </div>
+          </section>
+        `).join("")}
+      `;
+    }
+
+    function readSettings() {
+      settingsFields.querySelectorAll("[data-setting]").forEach(field => {
+        const path = field.dataset.setting.split(".");
+        if (path.length === 1) config[path[0]] = field.value;
+        if (path.length === 2) config[path[0]][path[1]] = field.value;
+      });
+      settingsFields.querySelectorAll("[data-candidate]").forEach(field => {
+        const candidate = config.candidates[Number(field.dataset.candidate)];
+        if (field.dataset.field === "pledges") {
+          candidate.pledges = field.value.split("\n").map(item => item.trim()).filter(Boolean);
+        } else if (field.dataset.field === "initialVotes") {
+          candidate.initialVotes = Number(field.value || 0);
+        } else {
+          candidate[field.dataset.field] = field.value;
+        }
+      });
+    }
+
+    saveSettingsButton.addEventListener("click", () => {
+      readSettings();
+      saveSettings();
+      settingsDialog.close();
+      render();
+    });
+
+    resetSettingsButton.addEventListener("click", () => {
+      config = clone(defaultConfig);
+      localStorage.removeItem(SETTINGS_KEY);
+      renderSettings();
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "ArrowLeft" && state.step > 1) setStep(state.step - 1);
+      if (event.key === "ArrowRight" && state.step >= 2 && state.step < 6) setStep(state.step + 1);
+    });
+
+    render();
+  </script>
+</body>
+</html>
